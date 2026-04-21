@@ -44,7 +44,8 @@ function partial_volume_effect(tp_synth::Array{Float64, 4}, sigma::Float64;
 
     #Generate probability masks for each tissue
     prob_mask   = zeros((phantom_size...,n_tissue))
-    kernel      = KernelFactors.gaussian((sigma,sigma,sigma))
+    kernel_sigma = (sigma, sigma, sigma)
+    kernel_l     = ntuple(i -> 2 * ceil(Int,2*kernel_sigma[i]) + 1, 3)
 
     for tissue in 1:n_tissue
         mask = Float64.(tissue_masks .== tissue)
@@ -55,7 +56,7 @@ function partial_volume_effect(tp_synth::Array{Float64, 4}, sigma::Float64;
         
         #For non-excluded tissues: Gausian edge smoothed mask
         else
-            prob_mask[:,:,:,tissue] = imfilter(mask, kernel)
+            prob_mask[:,:,:,tissue] = imfilter(mask, KernelFactors.gaussian(kernel_sigma, kernel_l), "replicate")
         end
     end
 
